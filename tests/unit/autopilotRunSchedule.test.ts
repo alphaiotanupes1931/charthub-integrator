@@ -94,7 +94,7 @@ describe("demo schedule only gates new entries", () => {
     update.mockReturnValue(query);
     const client = { from: () => query } as unknown as SupabaseClient<Database>;
     await runAutopilotForUser(client, "test-user", { ...DEFAULT_AUTOPILOT_SETTINGS, mode: "auto", demoOnly: true, allowedSymbols: ["US30"] }, "60", "test-key");
-    expect(mocks.build).toHaveBeenCalledWith("test-key", "US30", "60", expect.any(Object), 10000, { client, userId: "test-user" });
+    expect(mocks.build).toHaveBeenCalledWith("test-key", "US30", "60", expect.any(Object), 500, { client, userId: "test-user" });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ status: "expired", rejection_reason: "Superseded by a fresh scan" }));
     expect(mocks.place).not.toHaveBeenCalled();
   });

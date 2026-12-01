@@ -22,8 +22,9 @@ describe("Nov 10 brief", () => {
     expect(rail("BTC/USD").allowed).toBe(false);
     expect(rail("ETH/USD").allowed).toBe(false);
   });
-  it("holds GBP/USD under review", () => {
-    expect(isUnderReview("GBP/USD")).toBe(true);
+  it("lets GBP/USD auto trade (Dec 1 release)", () => {
+    expect(isUnderReview("GBP/USD")).toBe(false);
+    expect(rail("GBP/USD").allowed).toBe(true);
   });
   it("leaves breakeven at TP1 off", () => {
     expect(RUNNER_BREAKEVEN_AT_TP1).toBe(false);
