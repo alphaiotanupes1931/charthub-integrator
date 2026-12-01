@@ -197,6 +197,13 @@
       "when": 1794494864263,
       "tag": "0027_lock_liquidity_draw_state_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796083761345,
+      "tag": "0028_lock_replay_stats_and_corrections",
+      "breakpoints": true
     }
   ]
 }
