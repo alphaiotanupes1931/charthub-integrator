@@ -1,0 +1,2 @@
+ALTER TABLE public.autopilot_settings ADD COLUMN IF NOT EXISTS breakout_continuation_enabled boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.autopilot_settings.breakout_continuation_enabled IS 'Opt-in: breakout continuation entries, extra 15m autopilot scan and missed-move alerts.';

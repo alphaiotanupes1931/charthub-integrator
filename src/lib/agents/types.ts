@@ -183,6 +183,8 @@ export type TradePlan = {
     sweepAgeHours?: number;
     cancelled?: { reason: string; time: number; level: number; previousSide: "buyside" | "sellside" } | null;
   };
+  /** Breakout continuation seen while waiting for a fresh zone. Used only for opted-in autopilot users. */
+  breakoutCandidate?: import("../detector/breakout-continuation").BreakoutCandidate | null;
   /** Immutable ruleset identifier used to reproduce and audit this scan. */
   methodologyVersion: string;
   grade: "A+" | "A" | "B" | "C" | "NO ENTRY";

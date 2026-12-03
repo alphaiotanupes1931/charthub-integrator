@@ -26,6 +26,8 @@ export type AutopilotSettings = {
   demoOnly?: boolean;
   /** Size every trade as if the account held this balance; null uses the broker balance. */
   sizingBalance?: number | null;
+  /** Opt-in: breakout continuation entries, 15m scans and missed-move alerts. */
+  breakoutContinuationEnabled?: boolean;
 };
 
 export const DEFAULT_AUTOPILOT_SETTINGS: AutopilotSettings = {
@@ -156,3 +158,26 @@ export const MODE_COPY: Record<AutopilotMode, { label: string; detail: string }>
 
 /** Most open positions Autopilot will hold on one symbol at a time. */
 export const MAX_POSITIONS_PER_SYMBOL = 2;
+
+/** Breakout continuation never trades below B, whatever the trader's minimum. */
+export const BREAKOUT_MIN_GRADE = "B";
+
+/** Breakout entries use the trader's own risk, with no draw size multiplier. */
+export function breakoutRiskPct(settings: AutopilotSettings, grade: string): number {
+  return autopilotRiskPct(settings.riskPct, grade);
+}
+
+/** Rails for a breakout continuation entry: opt-in, B or better, account position cap, then the usual rails. */
+export function evaluateBreakoutRails(
+  settings: AutopilotSettings,
+  candidate: Parameters<typeof evaluateRails>[1],
+): { allowed: boolean; reason: string | null } {
+  if (!settings.breakoutContinuationEnabled) return { allowed: false, reason: "Breakout continuation is off for this account" };
+  if (!gradeMeets(candidate.grade, BREAKOUT_MIN_GRADE)) {
+    return { allowed: false, reason: `Breakout grade ${candidate.grade ?? "unknown"} is below B` };
+  }
+  if (candidate.openPositions >= settings.maxOpenPositions) {
+    return { allowed: false, reason: `Already ${candidate.openPositions} open positions, at your ${settings.maxOpenPositions} limit for breakout entries` };
+  }
+  return evaluateRails(settings, candidate);
+}

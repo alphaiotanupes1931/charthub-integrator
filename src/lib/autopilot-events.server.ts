@@ -9,7 +9,9 @@ export type AutopilotEventKind =
   | "filled"
   | "failed"
   | "paused"
-  | "resumed";
+  | "resumed"
+  | "missed_move_alert"
+  | "settings_change";
 
 export async function logAutopilotEvent(
   userId: string,

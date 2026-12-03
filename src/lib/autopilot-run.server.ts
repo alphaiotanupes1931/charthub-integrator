@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import {
   DEFAULT_AUTOPILOT_SETTINGS,
   evaluateRails,
+  evaluateBreakoutRails,
   type AutopilotSettings,
 } from "@/lib/autopilot.shared";
 import { buildProposalDraft } from "@/lib/autopilot.server";
@@ -41,6 +42,7 @@ export function settingsFromRow(row: Record<string, unknown> | null): AutopilotS
     trailAfterTp1: row.trail_after_tp1 !== false,
     demoOnly: row.demo_only === true,
     sizingBalance: row.sizing_balance == null ? null : Number(row.sizing_balance),
+    breakoutContinuationEnabled: row.breakout_continuation_enabled === true,
   };
 }
 
@@ -158,9 +160,21 @@ export async function runAutopilotForUser(
     await (await import("@/lib/autopilot-live.server")).cancelStaleTradeLockerLimits(userId).catch(() => 0);
   }
 
+  // Opt-in accounts also scan 15m so momentum is seen sooner; each timeframe logs its own scan_log row.
+  const timeframes = settings.breakoutContinuationEnabled && timeframe === "60" ? ["60", "15"] : [timeframe];
+  const filedSymbols = new Set<string>();
   for (const symbol of symbols) {
+    const ctx: import("@/lib/autopilot.server").DraftContext = {};
+    for (const tf of timeframes) {
     try {
-      const draft = await buildProposalDraft(apiKey, symbol, timeframe, settings, (await import("@/lib/autopilot.shared")).sizingEquity(equity, settings.sizingBalance), { client, userId });
+      const tfCtx: import("@/lib/autopilot.server").DraftContext = {};
+      const draft = await buildProposalDraft(apiKey, symbol, tf, settings, (await import("@/lib/autopilot.shared")).sizingEquity(equity, settings.sizingBalance), { client, userId }, tfCtx);
+      if (tfCtx.candles15m?.length) ctx.candles15m = tfCtx.candles15m;
+      if (tfCtx.notes) ctx.notes = tfCtx.notes;
+      if (draft && filedSymbols.has(symbol)) {
+        if (draft.scanId) await client.from("scan_log").update({ refused_reason: "Already filed on another timeframe this run" }).eq("id", draft.scanId).eq("user_id", userId);
+        continue;
+      }
       // Pending entries are not a reason to stop rescanning: the draw may have
       // invalidated or the entry may now be confirmed. Retire superseded plans
       // only after the new evaluation has been saved successfully.
@@ -172,12 +186,14 @@ export async function runAutopilotForUser(
           result.skipped.push(`${symbol}: pending setup could not be refreshed`);
           continue;
         }
+        waiting.delete(symbol);
       }
       if (!draft) {
-        result.skipped.push(`${symbol}: no setup`);
+        result.skipped.push(`${symbol} ${tf}: no setup`);
         continue;
       }
-      const verdict = evaluateRails(settings, {
+      const isBreakout = draft.entryModel === "breakout_continuation";
+      const verdict = (isBreakout ? evaluateBreakoutRails : evaluateRails)(settings, {
         symbol,
         grade: draft.grade,
         openPositions,
@@ -238,6 +254,7 @@ export async function runAutopilotForUser(
         result.skipped.push(`${symbol}: could not be saved`);
         continue;
       }
+      filedSymbols.add(symbol);
       if (draft.scanId) await client.from("scan_log").update({ autopilot_proposal_id: inserted.id } as never).eq("id", draft.scanId).eq("user_id", userId);
 
       if (!verdict.allowed) {
@@ -246,7 +263,7 @@ export async function runAutopilotForUser(
           userId,
           "blocked",
           `${draft.symbol} ${draft.side} blocked: ${verdict.reason ?? "rails"}`,
-          { symbol: draft.symbol, grade: draft.grade, proposalId: inserted.id },
+          { symbol: draft.symbol, grade: draft.grade, proposalId: inserted.id, timeframe: tf, entryModel: draft.entryModel ?? null },
         );
         continue;
       }
@@ -254,7 +271,7 @@ export async function runAutopilotForUser(
       await logAutopilotEvent(
         userId,
         "proposal",
-        `${draft.symbol} ${draft.side} grade ${draft.grade ?? "-"} filed at ${draft.entry}`,
+        `${draft.symbol} ${draft.side} grade ${draft.grade ?? "-"} filed at ${draft.entry} (${tf === "15" ? "15m" : tf === "60" ? "1H" : tf}${isBreakout ? ", breakout continuation" : ""})`,
         {
           symbol: draft.symbol,
           grade: draft.grade,
@@ -262,6 +279,8 @@ export async function runAutopilotForUser(
           stop: draft.stopLoss,
           target: draft.takeProfit,
           proposalId: inserted.id,
+          timeframe: tf,
+          entryModel: draft.entryModel ?? null,
         },
       );
 
@@ -376,7 +395,11 @@ export async function runAutopilotForUser(
       }
 
     } catch {
-      result.skipped.push(`${symbol}: data unavailable`);
+      result.skipped.push(`${symbol} ${tf}: data unavailable`);
+    }
+    }
+    if (settings.breakoutContinuationEnabled && !filedSymbols.has(symbol) && ctx.candles15m?.length) {
+      await alertMissedMove(client, userId, symbol, ctx.candles15m, ctx.notes ?? null).catch(() => undefined);
     }
   }
 
@@ -407,9 +430,33 @@ export async function runAutopilotForUser(
     userId,
     "run",
     `Scan finished: ${result.scanned} instruments, ${result.created} filed, ${result.blocked} blocked, ${result.executed} auto-filled`,
-    { ...result, timeframe },
+    { ...result, timeframe, timeframes },
   );
 
   return result;
 }
 
+
+// A big move with nothing filed: tell the trader why, at most once per window per symbol.
+async function alertMissedMove(client: Client, userId: string, symbol: string, bars15m: import("@/lib/agents/types").Candle[], why: string | null) {
+  const { detectMissedMove, MISSED_MOVE_WINDOW_HOURS } = await import("@/lib/missed-move.shared");
+  const move = detectMissedMove(symbol, bars15m);
+  if (!move) return;
+  const since = new Date(Date.now() - MISSED_MOVE_WINDOW_HOURS * 3600_000).toISOString();
+  const { count: filed } = await client.from("autopilot_proposals").select("id", { count: "exact", head: true })
+    .eq("user_id", userId).eq("symbol", symbol).gte("created_at", since);
+  if ((filed ?? 0) > 0) return;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { count: alerted } = await supabaseAdmin.from("autopilot_events").select("id", { count: "exact", head: true })
+    .eq("user_id", userId).eq("kind", "missed_move_alert").eq("meta->>symbol", symbol).gte("created_at", since);
+  if ((alerted ?? 0) > 0) return;
+  const d = move.to >= 100 ? 1 : move.to >= 10 ? 3 : 5;
+  const reason = why?.trim() || "No setup met the entry rules.";
+  const message = `${symbol} moved ${move.move.toFixed(d)} ${move.direction} in ${MISSED_MOVE_WINDOW_HOURS} hours (${move.from.toFixed(d)} to ${move.to.toFixed(d)}) with no setup filed. Why: ${reason}`;
+  await logAutopilotEvent(userId, "missed_move_alert", message, { symbol, ...move, reason });
+  try {
+    await createNotification({ userId, kind: "alert", title: `Missed move on ${symbol}`, body: message, url: "/autopilot" });
+  } catch {
+    // alert failure must not fail the run
+  }
+}

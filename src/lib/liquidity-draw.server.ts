@@ -92,7 +92,13 @@ export async function liquidityDrawPlan(snap: MarketSnapshot, memo: ResearchMemo
     return base;
   }
   const zone = latestDrawZone(seriesFor(snap), state, snap.lastPrice);
-  if (!zone) return { ...base, notes: `Draw remains ${state.side}. Awaiting a fresh 15m/1H zone; Daily bias cannot flip this lock.` };
+  if (!zone) {
+    const want0 = state.side === "buyside" ? "bullish" : "bearish";
+    const { breakoutContinuation } = await import("./detector/breakout-continuation");
+    const bo = breakoutContinuation({ state, bars15m: snap.candles15m ?? [], targets: read.targets, pools: read.pools,
+      aligned: base.dailyBias === want0 && snap.mtf?.h4.direction === want0 });
+    return { ...base, breakoutCandidate: bo.candidate, notes: `Draw remains ${state.side}. Awaiting a fresh 15m/1H zone; Daily bias cannot flip this lock.` };
+  }
   const rawLevels = drawLevels(state, zone, read.targets, snap.stats.atr14);
   if (!rawLevels) return { ...base, notes: `Draw remains ${state.side}, but no valid protected entry and forward target are mapped.` };
   const bias = state.side === "buyside" ? "Long" : "Short", want = bias === "Long" ? "bullish" : "bearish";

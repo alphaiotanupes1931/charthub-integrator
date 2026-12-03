@@ -204,6 +204,13 @@
       "when": 1796083761345,
       "tag": "0028_lock_replay_stats_and_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796317487435,
+      "tag": "0029_add_breakout_continuation_flag",
+      "breakpoints": true
     }
   ]
 }

@@ -173,7 +173,7 @@ async function recordEvent(
   kind: "scan" | "skip" | "enter" | "manage" | "exit" | "error",
   detail: Record<string, unknown>,
 ) {
-  await supabase.from("paper_bot_events").insert({ bot_id: botId, kind, detail: detail as Json });
+  await supabase.from("paper_bot_events").insert({ bot_id: botId, kind, detail: detail as NonNullable<Json> });
 }
 
 function scanSummary(scan: ScanResult, engineGrade?: string) {

@@ -63,10 +63,10 @@ export const adminSaveScannerReview = createServerFn({ method: "POST" })
       methodology_version: data.methodologyVersion,
       symbol: data.symbol.toUpperCase(),
       timeframe: data.timeframe,
-      replay_case: data.replayCase as Json,
-      original_decision: data.originalDecision as Json,
+      replay_case: data.replayCase as NonNullable<Json>,
+      original_decision: data.originalDecision as NonNullable<Json>,
       decision: data.decision,
-      corrected_levels: data.correctedLevels as Json,
+      corrected_levels: (data.correctedLevels ?? undefined) as NonNullable<Json> | undefined,
       note: data.note?.trim() || null,
       promoted_to_fixture: data.promotedToFixture,
     };
