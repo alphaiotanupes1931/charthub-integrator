@@ -251,6 +251,6 @@ export const getActiveModel = createServerFn({ method: "GET" })
     } catch {
       return gemini;
     }
-    return { provider: "claude", model: "claude-sonnet-4-5", label: "Claude Sonnet" } as ActiveModelInfo;
+    return { provider: "claude", model: "claude-sonnet-4-6", label: "Claude Sonnet" } as ActiveModelInfo;
   });
 

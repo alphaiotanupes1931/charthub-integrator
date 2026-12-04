@@ -345,7 +345,7 @@ export async function writeNewsBriefing(
       if (claudeOk) {
         const { createAnthropic } = await import("@ai-sdk/anthropic");
         model = createAnthropic({ apiKey: anthropicKey })(
-          "claude-sonnet-4-5",
+          "claude-sonnet-4-6",
         ) as unknown as Parameters<typeof generateText>[0]["model"];
       }
     }

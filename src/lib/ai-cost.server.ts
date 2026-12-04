@@ -24,7 +24,7 @@ function currentUserId(): string | null {
 
 /** USD per 1M tokens. Keep in sync with provider pricing pages. */
 const PRICES: Record<string, { in: number; out: number; cacheWrite: number; cacheRead: number }> = {
-  "claude-sonnet-4-5-20250929": { in: 3, out: 15, cacheWrite: 3.75, cacheRead: 0.3 },
+  "claude-sonnet-4-6": { in: 3, out: 15, cacheWrite: 3.75, cacheRead: 0.3 },
   "claude-haiku-4-5-20251001": { in: 1, out: 5, cacheWrite: 1.25, cacheRead: 0.1 },
   "google/gemini-2.5-flash": { in: 0.3, out: 2.5, cacheWrite: 0.3, cacheRead: 0.075 },
   "google/gemini-3-flash-preview": { in: 0.5, out: 3, cacheWrite: 0.5, cacheRead: 0.125 },

@@ -9,7 +9,7 @@ import type { LanguageModel } from "ai";
 import { createAiGatewayProvider } from "@/lib/ai-gateway.server";
 
 export const SCAN_FALLBACK_MODEL = "google/gemini-3-flash-preview";
-export const SCAN_CLAUDE_MODEL = "claude-sonnet-4-5";
+export const SCAN_CLAUDE_MODEL = "claude-sonnet-4-6";
 
 export type ScanModelRun<T> = (model: LanguageModel, modelLabel: string) => Promise<T>;
 

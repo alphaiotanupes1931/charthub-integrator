@@ -15,10 +15,12 @@ export async function journalPlacedTrade(input: {
   units: number;
   grade?: string | null;
   detail?: string;
+  /** When the fill happened, if earlier than now (e.g. a resting order found filled later). */
+  executedAt?: number;
 }): Promise<void> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const now = Date.now();
+    const now = input.executedAt ?? Date.now();
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
     const id = `auto-${input.proposalId}`;
     const { withLockedPlan } = await import("@/lib/journal-lock.shared");

@@ -37,7 +37,7 @@ const DAILY_IMAGE_CAP = 5;
 // Model routing. Setup grading is a mechanical job against a fixed rubric, so it
 // runs on the cheap model; coaching, teaching, psychology, and screenshot reads
 // need the stronger one.
-const CLAUDE_SMART = "claude-sonnet-4-5-20250929";
+const CLAUDE_SMART = "claude-sonnet-4-6";
 const CLAUDE_CHEAP = "claude-haiku-4-5-20251001";
 
 // Fallback model used whenever Anthropic is unavailable (no key, rejected key,
