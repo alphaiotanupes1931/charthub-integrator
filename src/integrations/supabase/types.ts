@@ -294,6 +294,7 @@ export type Database = {
           paused_reason: string | null
           risk_pct: number
           session_windows: string[]
+          setup_recognition_enabled: boolean
           sizing_balance: number | null
           trail_after_tp1: boolean
           updated_at: string
@@ -317,6 +318,7 @@ export type Database = {
           paused_reason?: string | null
           risk_pct?: number
           session_windows?: string[]
+          setup_recognition_enabled?: boolean
           sizing_balance?: number | null
           trail_after_tp1?: boolean
           updated_at?: string
@@ -339,6 +341,7 @@ export type Database = {
           paused_reason?: string | null
           risk_pct?: number
           session_windows?: string[]
+          setup_recognition_enabled?: boolean
           sizing_balance?: number | null
           trail_after_tp1?: boolean
           updated_at?: string
