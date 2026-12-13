@@ -269,6 +269,8 @@ export type TradePlan = {
   htfBias?: "bullish" | "bearish" | "neutral";
   /** Session/execution warnings the trader must see (thin volume, mitigated block). */
   warnings?: string[];
+  /** Setup recognition labels (display only; never affect grade or orders). */
+  recognizedSetups?: import("@/lib/detector/setup-recognition").RecognizedSetup[];
   /** Classic chart pattern read on the scan's candles, for drawing on the chart. */
   chartPattern?: {
     name: string;

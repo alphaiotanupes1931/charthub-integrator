@@ -49,6 +49,7 @@ export type SignalRecord = {
   liquidityDraw?: import("./agents/types").TradePlan["liquidityDraw"];
   /** Rules that held the grade down on this scan (label + capped grade). */
   gradeCaps?: Array<{ label: string; cap: string }> | null;
+  recognizedSetups?: import("./detector/setup-recognition").RecognizedSetup[] | null;
   entryCandidates?: import("./entry-candidates").EntryCandidates | null;
 };
 
@@ -224,6 +225,7 @@ export function recordSignal(input: Omit<SignalRecord, "id" | "at">): SignalReco
           entryModel: input.entryModel ?? null,
           liquidityDraw: input.liquidityDraw ?? null,
           gradeCaps: input.gradeCaps?.map((c) => ({ label: c.label, cap: c.cap })) ?? null,
+          recognizedSetups: input.recognizedSetups?.length ? input.recognizedSetups : null,
         },
       }),
     )
@@ -261,6 +263,7 @@ export function recordSignal(input: Omit<SignalRecord, "id" | "at">): SignalReco
             seqH1Phase: input.seqH1Phase ?? null,
             entryModel: input.entryModel ?? "legacy",
             entryCandidates: input.entryCandidates ?? null,
+            recognizedSetups: input.recognizedSetups?.length ? input.recognizedSetups : null,
           },
         }),
       )

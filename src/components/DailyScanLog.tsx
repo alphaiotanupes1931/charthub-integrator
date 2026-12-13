@@ -1,3 +1,4 @@
+import { SetupChips } from "@/components/SetupChips";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -70,7 +71,7 @@ export function DailyScanLog() {
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border/40">
                   <td className="px-2 py-1">{new Date(r.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
-                  <td className="px-2 py-1 font-semibold">{r.symbol}</td>
+                  <td className="px-2 py-1 font-semibold">{r.symbol}{r.recognized_setups?.length ? <div className="mt-1 font-normal"><SetupChips setups={r.recognized_setups} compact /></div> : null}</td>
                   <td className="px-2 py-1">{r.timeframe}</td>
                   <td className={`px-2 py-1 ${r.bias === "Long" ? "text-bull" : r.bias === "Short" ? "text-destructive" : "text-muted-foreground"}`}>{r.bias}</td>
                   <td className="px-2 py-1">{r.grade}</td>

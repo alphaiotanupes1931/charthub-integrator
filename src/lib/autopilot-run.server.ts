@@ -43,6 +43,7 @@ export function settingsFromRow(row: Record<string, unknown> | null): AutopilotS
     demoOnly: row.demo_only === true,
     sizingBalance: row.sizing_balance == null ? null : Number(row.sizing_balance),
     breakoutContinuationEnabled: row.breakout_continuation_enabled === true,
+    setupRecognitionEnabled: row.setup_recognition_enabled === true,
   };
 }
 
@@ -399,7 +400,7 @@ export async function runAutopilotForUser(
     }
     }
     if (settings.breakoutContinuationEnabled && !filedSymbols.has(symbol) && ctx.candles15m?.length) {
-      await alertMissedMove(client, userId, symbol, ctx.candles15m, ctx.notes ?? null).catch(() => undefined);
+      await alertMissedMove(client, userId, symbol, ctx.candles15m, ctx.notes ?? null, settings.setupRecognitionEnabled === true).catch(() => undefined);
     }
   }
 
@@ -438,7 +439,7 @@ export async function runAutopilotForUser(
 
 
 // A big move with nothing filed: tell the trader why, at most once per window per symbol.
-async function alertMissedMove(client: Client, userId: string, symbol: string, bars15m: import("@/lib/agents/types").Candle[], why: string | null) {
+async function alertMissedMove(client: Client, userId: string, symbol: string, bars15m: import("@/lib/agents/types").Candle[], why: string | null, setupsOn = false) {
   const { detectMissedMove, MISSED_MOVE_WINDOW_HOURS } = await import("@/lib/missed-move.shared");
   const move = detectMissedMove(symbol, bars15m);
   if (!move) return;
@@ -452,8 +453,16 @@ async function alertMissedMove(client: Client, userId: string, symbol: string, b
   if ((alerted ?? 0) > 0) return;
   const d = move.to >= 100 ? 1 : move.to >= 10 ? 3 : 5;
   const reason = why?.trim() || "No setup met the entry rules.";
-  const message = `${symbol} moved ${move.move.toFixed(d)} ${move.direction} in ${MISSED_MOVE_WINDOW_HOURS} hours (${move.from.toFixed(d)} to ${move.to.toFixed(d)}) with no setup filed. Why: ${reason}`;
-  await logAutopilotEvent(userId, "missed_move_alert", message, { symbol, ...move, reason });
+  let setupLine = "";
+  let recognizedSetups: import("@/lib/detector/setup-recognition").RecognizedSetup[] = [];
+  if (setupsOn) {
+    const { recognizeSetups, setupAlertText } = await import("@/lib/detector/setup-recognition");
+    const moveDir = move.direction === "up" ? "long" : "short";
+    recognizedSetups = recognizeSetups(bars15m).filter((s) => s.direction === moveDir);
+    setupLine = setupAlertText(recognizedSetups);
+  }
+  const message = `${symbol} moved ${move.move.toFixed(d)} ${move.direction} in ${MISSED_MOVE_WINDOW_HOURS} hours (${move.from.toFixed(d)} to ${move.to.toFixed(d)}) with no setup filed. Why: ${reason}${setupLine ? ` ${setupLine}.` : ""}`;
+  await logAutopilotEvent(userId, "missed_move_alert", message, { symbol, ...move, reason, ...(recognizedSetups.length ? { recognizedSetups } : {}) });
   try {
     await createNotification({ userId, kind: "alert", title: `Missed move on ${symbol}`, body: message, url: "/autopilot" });
   } catch {

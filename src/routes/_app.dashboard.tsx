@@ -47,6 +47,7 @@ import { Link } from "@tanstack/react-router";
 import { useTradeLogged } from "@/hooks/useTradeLogged";
 import { PassTradeButton } from "@/components/PassTradeButton";
 import { recordSignal, takeTrade } from "@/lib/signalHistory";
+import { SetupChips } from "@/components/SetupChips";
 import { formatJournalPerf } from "@/lib/journalStats";
 import { toast } from "sonner";
 import { AutoBacktestVerify } from "@/components/AutoBacktestVerify";
@@ -238,6 +239,7 @@ function findSymbolFromTag(tag?: string | null): Symbol | null {
 }
 
 type ScanResult = {
+  recognizedSetups?: import("@/lib/detector/setup-recognition").RecognizedSetup[];
   chartPattern?: import("@/components/NativeChart").ChartPatternOverlay;
   obEntryShadow?: import("@/lib/ob-entry-shadow").ObEntryShadow | null;
   sequenceShadow?: import("@/lib/sequence-entry-shadow").SequenceShadow | null;
@@ -635,6 +637,8 @@ function ScanTicket({
             </div>
           </div>
         )}
+
+        <SetupChips setups={result.recognizedSetups} />
 
         {result.liquidityDraw && (
           <div className="border-y border-border py-3 text-xs space-y-2">
@@ -1643,6 +1647,7 @@ function Dashboard() {
       liquidityDraw: plan.liquidityDraw,
       entryCandidates: plan.entryCandidates ?? null,
       gradeCaps: plan.gradeCaps ?? null,
+      recognizedSetups: plan.recognizedSetups ?? null,
     });
 
   };

@@ -14,6 +14,7 @@ export async function logAutopilotEvaluation(client: SupabaseClient<Database>, u
     status: normalized.status, reason: plan.notes, methodology_version: plan.methodologyVersion,
     entry_model: plan.entryModel ?? null, liquidity_draw: plan.liquidityDraw as never ?? null,
     grade_caps: plan.gradeCaps as never ?? null,
+    recognized_setups: plan.recognizedSetups?.length ? plan.recognizedSetups as never : null,
     hypothetical_risk_amount: riskAmount > 0 ? riskAmount : null,
     refused_reason: normalized.directional ? (plan.triggered === false ? plan.triggerRule ?? "Waiting for entry confirmation" : null) : plan.notes,
   } as never).select("id").single();

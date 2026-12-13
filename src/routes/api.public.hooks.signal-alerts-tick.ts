@@ -87,8 +87,13 @@ export const Route = createFileRoute("/api/public/hooks/signal-alerts-tick")({
           confidence: number;
           stale: boolean;
           staleReason: string | null;
+          setups: import("@/lib/detector/setup-recognition").RecognizedSetup[];
         };
         const scans: Scan[] = [];
+        const sr = await import("@/lib/setup-recognition.server");
+        const { setupAlertText } = await import("@/lib/detector/setup-recognition");
+        const setupUsers = await sr.setupRecognitionUsers();
+        const anySetupUser = prefs.some((p) => setupUsers.has(p.user_id));
         const skipped: string[] = [];
         const memos = new Map<string, Awaited<ReturnType<typeof runResearch>>>();
 
@@ -120,6 +125,7 @@ export const Route = createFileRoute("/api/public/hooks/signal-alerts-tick")({
               confidence: plan.confidence,
               stale: staleness.stale,
               staleReason: staleness.reason,
+              setups: anySetupUser ? sr.setupsForSnapshot(snap) : [],
             });
           } catch {
             skipped.push(`${symbol}:${modelId}:error`);
@@ -178,6 +184,8 @@ export const Route = createFileRoute("/api/public/hooks/signal-alerts-tick")({
               },
               decimals,
             });
+            const setupLine = setupUsers.has(p.user_id) ? setupAlertText(scan.setups) : "";
+            const alertBody = setupLine ? `${body}\n${setupLine}` : body;
             const key = alertDedupeKey({
               modelId: scan.modelId, symbol: scan.symbol, bias: scan.bias, barCloseIso: barClose,
             });
@@ -186,7 +194,7 @@ export const Route = createFileRoute("/api/public/hooks/signal-alerts-tick")({
                 userId: p.user_id,
                 kind: "signal",
                 title,
-                body,
+                body: alertBody,
                 url: `/dashboard?symbol=${encodeURIComponent(scan.symbol)}`,
                 meta: {
                   symbol: scan.symbol,

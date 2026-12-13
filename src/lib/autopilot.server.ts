@@ -68,7 +68,8 @@ export async function buildProposalDraft(
   if (out) out.candles15m = snap.candles15m ?? (timeframe === "15" ? snap.candles : undefined);
 
   const memo = await runResearch(apiKey, snap);
-  const planned = await runPlanner(apiKey, snap, memo);
+  const { withSetups } = await import("@/lib/setup-recognition.server");
+  const planned = withSetups(await runPlanner(apiKey, snap, memo), snap, settings.setupRecognitionEnabled === true);
   if (out) out.notes = planned.notes;
   // Opt-in breakout continuation: only replaces a NO ENTRY, never a zone entry.
   const bo = settings.breakoutContinuationEnabled && planned.grade === "NO ENTRY" ? planned.breakoutCandidate ?? null : null;

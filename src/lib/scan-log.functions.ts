@@ -33,6 +33,7 @@ const LogInput = z.object({
     sizeMultiplier: z.number(), continuation: z.boolean(), finalTarget: z.number().optional(),
   }).nullable().optional(),
   gradeCaps: z.array(z.object({ label: z.string().max(80), cap: z.string().max(10) })).max(20).nullable().optional(),
+  recognizedSetups: z.array(z.object({ name: z.string().max(40), direction: z.enum(["long", "short"]), level: z.number() })).max(50).nullable().optional(),
 });
 
 export const logScan = createServerFn({ method: "POST" })
@@ -65,6 +66,7 @@ export const logScan = createServerFn({ method: "POST" })
         entry_model: data.entryModel ?? null,
         liquidity_draw: data.liquidityDraw as never ?? null,
         grade_caps: data.gradeCaps ?? null,
+        recognized_setups: data.recognizedSetups?.length ? data.recognizedSetups : null,
         status: lv.status,
       })
       .select("id")
@@ -127,6 +129,7 @@ export type ScanLogRow = {
   mfe_r: number | null;
   refused_reason: string | null;
   taken: boolean;
+  recognized_setups?: import("@/lib/detector/setup-recognition").RecognizedSetup[] | null;
 };
 
 export const listScanLog = createServerFn({ method: "GET" })
@@ -137,14 +140,17 @@ export const listScanLog = createServerFn({ method: "GET" })
     const end = new Date(start.getTime() + 86_400_000);
     const { data: rows } = await context.supabase
       .from("scan_log")
-      .select("id, created_at, source, symbol, timeframe, data_feed, ref_price, bias, grade, entry, stop, tp1, status, realized_r, mae_r, mfe_r, refused_reason, taken")
+      .select("id, created_at, source, symbol, timeframe, data_feed, ref_price, bias, grade, entry, stop, tp1, status, realized_r, mae_r, mfe_r, refused_reason, taken, recognized_setups")
       .eq("user_id", context.userId)
       .gte("created_at", start.toISOString())
       .lt("created_at", end.toISOString())
       .order("created_at", { ascending: false })
       .limit(500);
+    const { data: flagRow } = await context.supabase.from("autopilot_settings").select("setup_recognition_enabled").eq("user_id", context.userId).maybeSingle();
+    const setupsOn = (flagRow as { setup_recognition_enabled?: boolean } | null)?.setup_recognition_enabled === true;
     return ((rows ?? []) as unknown as ScanLogRow[]).map((r) => ({
       ...r,
+      recognized_setups: setupsOn ? r.recognized_setups ?? null : null,
       ref_price: r.ref_price == null ? null : Number(r.ref_price),
       entry: r.entry == null ? null : Number(r.entry),
       stop: r.stop == null ? null : Number(r.stop),

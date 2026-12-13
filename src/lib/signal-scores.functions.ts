@@ -43,6 +43,7 @@ const RecordInput = z.object({
   seqSessionPhase: z.string().max(40).nullable().optional(),
   seqH1Phase: z.string().max(40).nullable().optional(),
   entryModel: z.enum(["legacy", "order_block", "order_block_mid", "imbalance", "broken_level", "retracement_618_79", "liquidity_draw_proximal"]).optional(),
+  recognizedSetups: z.array(z.object({ name: z.string().max(40), direction: z.enum(["long", "short"]), level: z.number() })).max(50).nullable().optional(),
   entryCandidates: z
     .object({
       version: z.string().max(40),
@@ -247,6 +248,7 @@ export const recordSignalScore = createServerFn({ method: "POST" })
         seq_h1_phase: data.seqH1Phase ?? null,
         entry_model: data.entryModel ?? "legacy",
         entry_candidates: data.entryCandidates ?? null,
+        recognized_setups: data.recognizedSetups?.length ? data.recognizedSetups : null,
         // Shadow diff: how far the baseline candidate sits from the live entry, in R.
         entry_diff_r:
           data.entryCandidates?.risk && data.entryCandidates.levels.broken_level != null

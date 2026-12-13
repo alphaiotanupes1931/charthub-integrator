@@ -2006,6 +2006,7 @@ export type Database = {
           mfe_r: number | null
           realized_r: number | null
           reason: string | null
+          recognized_setups: Json | null
           ref_price: number | null
           refused_reason: string | null
           resolved_at: string | null
@@ -2044,6 +2045,7 @@ export type Database = {
           mfe_r?: number | null
           realized_r?: number | null
           reason?: string | null
+          recognized_setups?: Json | null
           ref_price?: number | null
           refused_reason?: string | null
           resolved_at?: string | null
@@ -2081,6 +2083,7 @@ export type Database = {
           mfe_r?: number | null
           realized_r?: number | null
           reason?: string | null
+          recognized_setups?: Json | null
           ref_price?: number | null
           refused_reason?: string | null
           resolved_at?: string | null
@@ -2464,6 +2467,7 @@ export type Database = {
           ob_shadow_stop: number | null
           planned_r: number | null
           realized_r: number | null
+          recognized_setups: Json | null
           rescued: boolean
           resolved_at: string | null
           seq_h1_phase: string | null
@@ -2518,6 +2522,7 @@ export type Database = {
           ob_shadow_stop?: number | null
           planned_r?: number | null
           realized_r?: number | null
+          recognized_setups?: Json | null
           rescued?: boolean
           resolved_at?: string | null
           seq_h1_phase?: string | null
@@ -2571,6 +2576,7 @@ export type Database = {
           ob_shadow_stop?: number | null
           planned_r?: number | null
           realized_r?: number | null
+          recognized_setups?: Json | null
           rescued?: boolean
           resolved_at?: string | null
           seq_h1_phase?: string | null

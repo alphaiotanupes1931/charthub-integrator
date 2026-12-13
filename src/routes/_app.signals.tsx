@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { PageHeader } from "@/components/PageHeader";
 import { Radar, TrendingUp, TrendingDown, Minus, Loader2, RefreshCw, BookOpen, History, Trash2, Zap } from "lucide-react";
 import { runSignalScan, type Signal } from "@/lib/agents/signal-engine.functions";
+import { SetupChips } from "@/components/SetupChips";
 import {
   listSignals,
   onSignalHistoryChange,
@@ -100,6 +101,7 @@ function SignalsPage() {
           gradeCaps: s.gradeCaps ?? null,
           liquidityDraw: s.liquidityDraw,
           dataSource: s.liquidityDraw?.feed,
+          recognizedSetups: s.recognizedSetups ?? null,
         });
       }
       setHistory(listSignals());
@@ -302,6 +304,7 @@ function SignalHistory({ records, onOpen }: { records: SignalRecord[]; onOpen: (
                 {r.counterTrend && (
                   <span className="rounded border border-amber-500/50 px-1.5 py-0.5 text-amber-500">Counter-trend</span>
                 )}
+                <SetupChips setups={r.recognizedSetups} compact />
                 <div className="flex-1" />
                 {r.taken ? (
                   <div className="flex items-center gap-1">
@@ -393,6 +396,7 @@ function SignalColumn({ title, tone, signals, onClick }: { title: string; tone: 
               </div>
             )}
             <div className="mt-2 text-xs text-muted-foreground line-clamp-2">{s.notes}</div>
+            {s.recognizedSetups?.length ? <div className="mt-2"><SetupChips setups={s.recognizedSetups} /></div> : null}
             {s.liquidityDraw && <div className="mt-2 border-t border-border pt-2 text-[10px] text-muted-foreground space-y-1">
               <div>Draw: {s.liquidityDraw.side ?? "Awaiting sweep"} · {s.liquidityDraw.status}</div>
               <div>Feed: {s.liquidityDraw.feed.replace("api-fxtrade.oanda.com", "Live").replace("api-fxpractice.oanda.com", "Practice")}</div>

@@ -211,6 +211,13 @@
       "when": 1796317487435,
       "tag": "0029_add_breakout_continuation_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797177631360,
+      "tag": "0030_recognized_setups",
+      "breakpoints": true
     }
   ]
 }

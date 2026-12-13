@@ -35,6 +35,7 @@ export const getAutopilotSettings = createServerFn({ method: "GET" })
       managePartials: (data as Record<string, unknown>)["manage_partials"] !== false,
       trailAfterTp1: (data as Record<string, unknown>)["trail_after_tp1"] !== false,
       sizingBalance: data.sizing_balance == null ? null : Number(data.sizing_balance),
+      setupRecognitionEnabled: data.setup_recognition_enabled === true,
     };
   });
 

@@ -28,6 +28,8 @@ export type AutopilotSettings = {
   sizingBalance?: number | null;
   /** Opt-in: breakout continuation entries, 15m scans and missed-move alerts. */
   breakoutContinuationEnabled?: boolean;
+  /** Labels only: name recognized setups on scans and alerts. Never changes trading. */
+  setupRecognitionEnabled?: boolean;
 };
 
 export const DEFAULT_AUTOPILOT_SETTINGS: AutopilotSettings = {

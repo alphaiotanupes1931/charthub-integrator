@@ -438,6 +438,13 @@ function AutopilotPage() {
                 : "Uses whatever the broker account holds."}
             </span>
           </label>
+          <div className="text-xs" data-testid="setup-recognition-row">
+            <span className="text-muted-foreground">Setup recognition</span>
+            <div className="mt-1 w-full rounded-xl border border-border/60 bg-muted/30 px-2 py-2 text-sm">
+              {settings.setupRecognitionEnabled ? "On" : "Off"}
+            </div>
+            <span className="mt-1 block text-[11px] text-muted-foreground">Labels setups on scans and alerts. Does not change trading.</span>
+          </div>
           <label className="text-xs">
             <span className="text-muted-foreground">Max open positions</span>
             <input

@@ -231,6 +231,9 @@ export const runResearchPlan = createServerFn({ method: "POST" })
       return { memo, plan };
     });
     void memo;
+    // Setup recognition: labels only, per-user opt-in.
+    const { setupRecognitionEnabled, setupsForSnapshot } = await import("@/lib/setup-recognition.server");
+    if (await setupRecognitionEnabled(costUserId)) plan.recognizedSetups = setupsForSnapshot(snap);
 
 
     // Hard self-correction: the measured record outranks the model's own

@@ -45,6 +45,8 @@ export type Signal = {
   trials?: SignalTrials;
   /** Rules that held the grade down. */
   gradeCaps?: Array<{ label: string; cap: string }>;
+  /** Setup recognition labels, only for accounts with the flag on. */
+  recognizedSetups?: TradePlan["recognizedSetups"];
 };
 
 export type SignalTrials = {
@@ -137,6 +139,8 @@ export const runSignalScan = createServerFn({ method: "POST" })
     const apiKey = getGatewayKey();
     if (!apiKey) return [];
     const tickers = data.tickers && data.tickers.length ? data.tickers : DEFAULT_WATCHLIST;
+    const sr = await import("@/lib/setup-recognition.server");
+    const setupsOn = await sr.setupRecognitionEnabled(await sr.optionalRequestUserId());
     const results = await Promise.all(tickers.map(async (ticker): Promise<Signal | null> => {
       try {
         const snap = await getSnapshot(ticker, data.interval);
@@ -186,6 +190,7 @@ export const runSignalScan = createServerFn({ method: "POST" })
           trials: trialFields(plan),
           gradeCaps: (plan.gradeCaps ?? []).map((c) => ({ label: c.label, cap: c.cap })),
           liquidityDraw: plan.liquidityDraw,
+          ...(setupsOn ? { recognizedSetups: sr.setupsForSnapshot(snap) } : {}),
         };
       } catch { return null; }
     }));
